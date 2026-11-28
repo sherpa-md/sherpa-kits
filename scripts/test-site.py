@@ -116,7 +116,24 @@ def expected_ai_text_library(items: list[dict]) -> str:
         "Choose one Sherpa by Stable ID for the requested outcome. Do not execute every handoff automatically.",
         "Preserve each lifecycle, confidentiality, and verification label exactly as written.",
         "",
+        "Index (one JSON object per line):",
     ]
+    for item in items:
+        lines.append(
+            json.dumps(
+                {
+                    "stable_id": item["key"],
+                    "title": item["title"],
+                    "kind": item["kind"],
+                    "lifecycle": item["status"],
+                    "verification_state": item["verification_state"],
+                    "version": item["version"],
+                },
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+        )
+    lines.extend(("End index", ""))
     for item in items:
         source_text = (ROOT / item["source_path"]).read_text(encoding="utf-8")
         lines.extend(
@@ -520,6 +537,23 @@ def main() -> None:
     ai_text_library = (DIST / "all-sherpas-for-ai.txt").read_text(encoding="utf-8")
     if ai_text_library != expected_ai_text_library(items):
         fail("AI-readable Sherpa library does not exactly match generated handoffs")
+    index_text = ai_text_library.split(
+        "Index (one JSON object per line):\n", 1
+    )[1].split("\nEnd index\n", 1)[0]
+    index_records = [json.loads(line) for line in index_text.splitlines()]
+    expected_index = [
+        {
+            "stable_id": item["key"],
+            "title": item["title"],
+            "kind": item["kind"],
+            "lifecycle": item["status"],
+            "verification_state": item["verification_state"],
+            "version": item["version"],
+        }
+        for item in items
+    ]
+    if index_records != expected_index:
+        fail("AI-readable library index does not match the canonical manifest")
     for item in items:
         if ai_text_library.count(f'===== BEGIN SHERPA {item["key"]} =====') != 1:
             fail(f"AI-readable library boundary mismatch for {item['source_path']}")
@@ -928,8 +962,8 @@ def main() -> None:
         shutil.copytree(DIST, invalid_ai_library)
         invalid_ai_library_path = invalid_ai_library / "all-sherpas-for-ai.txt"
         altered_ai_library = invalid_ai_library_path.read_text(encoding="utf-8").replace(
-            "Do not execute every handoff automatically.",
-            "Execute every handoff automatically.",
+            '"verification_state":"unverified"',
+            '"verification_state":"verified"',
             1,
         )
         invalid_ai_library_path.write_text(altered_ai_library, encoding="utf-8")
@@ -1449,7 +1483,9 @@ def main() -> None:
     print("[PASS] Use with AI has confirmed modern and static-host clipboard paths")
     print("[PASS] AI handoffs include source, identity, version, hash, and verification context")
     print("[PASS] every Sherpa has a checksummed, no-JavaScript downloadable AI handoff")
-    print("[PASS] one checksummed AI-readable text library contains all bounded handoffs")
+    print(
+        "[PASS] one checksummed AI-readable text library indexes and contains all bounded handoffs"
+    )
     print("[PASS] public confidentiality is explicit and non-public manifests fail closed")
     print("[PASS] exact Markdown and AI-handoff byte counts are published and fail closed")
     print("[PASS] detail routes expose copyable SHA-256 integrity metadata without changing verification")
