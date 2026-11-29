@@ -324,7 +324,24 @@ def ai_text_library(records: list[dict]) -> str:
         "Choose one Sherpa by Stable ID for the requested outcome. Do not execute every handoff automatically.",
         "Preserve each lifecycle, confidentiality, and verification label exactly as written.",
         "",
+        "Index (one JSON object per line):",
     ]
+    for record in records:
+        lines.append(
+            json.dumps(
+                {
+                    "stable_id": record["key"],
+                    "title": record["title"],
+                    "kind": record["kind"],
+                    "lifecycle": record["status"],
+                    "verification_state": record["verification_state"],
+                    "version": record["version"],
+                },
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+        )
+    lines.extend(("End index", ""))
     for record in records:
         lines.extend(
             (

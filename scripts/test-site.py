@@ -116,7 +116,24 @@ def expected_ai_text_library(items: list[dict]) -> str:
         "Choose one Sherpa by Stable ID for the requested outcome. Do not execute every handoff automatically.",
         "Preserve each lifecycle, confidentiality, and verification label exactly as written.",
         "",
+        "Index (one JSON object per line):",
     ]
+    for item in items:
+        lines.append(
+            json.dumps(
+                {
+                    "stable_id": item["key"],
+                    "title": item["title"],
+                    "kind": item["kind"],
+                    "lifecycle": item["status"],
+                    "verification_state": item["verification_state"],
+                    "version": item["version"],
+                },
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+        )
+    lines.extend(("End index", ""))
     for item in items:
         source_text = (ROOT / item["source_path"]).read_text(encoding="utf-8")
         lines.extend(
@@ -520,6 +537,23 @@ def main() -> None:
     ai_text_library = (DIST / "all-sherpas-for-ai.txt").read_text(encoding="utf-8")
     if ai_text_library != expected_ai_text_library(items):
         fail("AI-readable Sherpa library does not exactly match generated handoffs")
+    index_text = ai_text_library.split(
+        "Index (one JSON object per line):\n", 1
+    )[1].split("\nEnd index\n", 1)[0]
+    index_records = [json.loads(line) for line in index_text.splitlines()]
+    expected_index = [
+        {
+            "stable_id": item["key"],
+            "title": item["title"],
+            "kind": item["kind"],
+            "lifecycle": item["status"],
+            "verification_state": item["verification_state"],
+            "version": item["version"],
+        }
+        for item in items
+    ]
+    if index_records != expected_index:
+        fail("AI-readable library index does not match the canonical manifest")
     for item in items:
         if ai_text_library.count(f'===== BEGIN SHERPA {item["key"]} =====') != 1:
             fail(f"AI-readable library boundary mismatch for {item['source_path']}")
@@ -924,84 +958,100 @@ def main() -> None:
         if stale.returncode == 0 or "expected source commit" not in stale.stderr:
             fail("rehost verifier did not reject an unexpected source commit")
 
-        invalid_ai_library = Path(temporary) / "invalid-ai-library"
-        shutil.copytree(DIST, invalid_ai_library)
-        invalid_ai_library_path = invalid_ai_library / "all-sherpas-for-ai.txt"
-        altered_ai_library = invalid_ai_library_path.read_text(encoding="utf-8").replace(
-            "Do not execute every handoff automatically.",
-            "Execute every handoff automatically.",
-            1,
+        ai_library_tampering = (
+            (
+                "verification-upgrade",
+                '"verification_state":"unverified"',
+                '"verification_state":"verified"',
+            ),
+            (
+                "execute-all-guidance",
+                "Do not execute every handoff automatically.",
+                "Execute every handoff automatically.",
+            ),
         )
-        invalid_ai_library_path.write_text(altered_ai_library, encoding="utf-8")
-        invalid_ai_checksums_path = invalid_ai_library / "SHA256SUMS"
-        invalid_ai_checksums = invalid_ai_checksums_path.read_text(
-            encoding="utf-8"
-        ).splitlines()
-        invalid_ai_library_hash = hashlib.sha256(
-            invalid_ai_library_path.read_bytes()
-        ).hexdigest()
-        invalid_ai_checksums_path.write_text(
-            "\n".join(
-                f"{invalid_ai_library_hash}  all-sherpas-for-ai.txt"
-                if line.endswith("  all-sherpas-for-ai.txt")
-                else line
-                for line in invalid_ai_checksums
+        for case, original, replacement in ai_library_tampering:
+            invalid_ai_library = Path(temporary) / f"invalid-ai-library-{case}"
+            shutil.copytree(DIST, invalid_ai_library)
+            invalid_ai_library_path = invalid_ai_library / "all-sherpas-for-ai.txt"
+            original_ai_library = invalid_ai_library_path.read_text(encoding="utf-8")
+            altered_ai_library = original_ai_library.replace(original, replacement, 1)
+            if altered_ai_library == original_ai_library:
+                fail(f"AI-readable library tamper fixture did not change bytes: {case}")
+            invalid_ai_library_path.write_text(altered_ai_library, encoding="utf-8")
+            invalid_ai_checksums_path = invalid_ai_library / "SHA256SUMS"
+            invalid_ai_checksums = invalid_ai_checksums_path.read_text(
+                encoding="utf-8"
+            ).splitlines()
+            invalid_ai_library_hash = hashlib.sha256(
+                invalid_ai_library_path.read_bytes()
+            ).hexdigest()
+            invalid_ai_checksums_path.write_text(
+                "\n".join(
+                    f"{invalid_ai_library_hash}  all-sherpas-for-ai.txt"
+                    if line.endswith("  all-sherpas-for-ai.txt")
+                    else line
+                    for line in invalid_ai_checksums
+                )
+                + "\n",
+                encoding="utf-8",
             )
-            + "\n",
-            encoding="utf-8",
-        )
-        invalid_ai_check = subprocess.run(
-            [
-                sys.executable,
-                str(verifier),
-                "--site-dir",
-                str(invalid_ai_library),
-                "--canonical-index",
-                str(invalid_ai_library / "index.json"),
-                "--canonical-checksums",
-                str(invalid_ai_checksums_path),
-            ],
-            capture_output=True,
-            text=True,
-        )
-        if (
-            invalid_ai_check.returncode == 0
-            or "AI-readable Sherpa library does not match its handoffs"
-            not in invalid_ai_check.stderr
-        ):
-            fail("rehost verifier did not reject an altered AI-readable library")
+            invalid_ai_check = subprocess.run(
+                [
+                    sys.executable,
+                    str(verifier),
+                    "--site-dir",
+                    str(invalid_ai_library),
+                    "--canonical-index",
+                    str(invalid_ai_library / "index.json"),
+                    "--canonical-checksums",
+                    str(invalid_ai_checksums_path),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            if (
+                invalid_ai_check.returncode == 0
+                or "AI-readable Sherpa library does not match its handoffs"
+                not in invalid_ai_check.stderr
+            ):
+                fail(f"rehost verifier did not reject altered AI library: {case}")
 
-        invalid_ai_archive = Path(temporary) / "invalid-ai-library.zip"
-        with zipfile.ZipFile(archive) as source_archive, zipfile.ZipFile(
-            invalid_ai_archive, "w", zipfile.ZIP_DEFLATED
-        ) as changed_archive:
-            for name in source_archive.namelist():
-                if name == "all-sherpas-for-ai.txt":
-                    data = invalid_ai_library_path.read_bytes()
-                elif name == "SHA256SUMS":
-                    data = invalid_ai_checksums_path.read_bytes()
-                else:
-                    data = source_archive.read(name)
-                changed_archive.writestr(name, data)
-        invalid_ai_update = subprocess.run(
-            [
-                sys.executable,
-                str(updater),
-                "--archive",
-                str(invalid_ai_archive),
-                "--root",
-                str(mirror),
-                "--dry-run",
-            ],
-            capture_output=True,
-            text=True,
-        )
-        if (
-            invalid_ai_update.returncode == 0
-            or "AI-readable Sherpa library does not match its handoffs"
-            not in invalid_ai_update.stderr
-        ):
-            fail("rehost updater did not reject an altered AI-readable library")
+            invalid_ai_archive = Path(temporary) / f"invalid-ai-library-{case}.zip"
+            with zipfile.ZipFile(archive) as source_archive, zipfile.ZipFile(
+                invalid_ai_archive, "w", zipfile.ZIP_DEFLATED
+            ) as changed_archive:
+                for name in source_archive.namelist():
+                    if name == "all-sherpas-for-ai.txt":
+                        data = invalid_ai_library_path.read_bytes()
+                    elif name == "SHA256SUMS":
+                        data = invalid_ai_checksums_path.read_bytes()
+                    else:
+                        data = source_archive.read(name)
+                    changed_archive.writestr(name, data)
+            invalid_ai_update = subprocess.run(
+                [
+                    sys.executable,
+                    str(updater),
+                    "--archive",
+                    str(invalid_ai_archive),
+                    "--root",
+                    str(mirror),
+                    "--dry-run",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            if (
+                invalid_ai_update.returncode == 0
+                or "AI-readable Sherpa library does not match its handoffs"
+                not in invalid_ai_update.stderr
+            ):
+                fail(f"rehost updater did not reject altered AI library: {case}")
+            print(
+                f"[PASS] verifier and updater reject AI library tampering "
+                f"with recomputed checksum: {case}"
+            )
 
         private_manifest = Path(temporary) / "private-manifest"
         shutil.copytree(DIST, private_manifest)
@@ -1449,7 +1499,9 @@ def main() -> None:
     print("[PASS] Use with AI has confirmed modern and static-host clipboard paths")
     print("[PASS] AI handoffs include source, identity, version, hash, and verification context")
     print("[PASS] every Sherpa has a checksummed, no-JavaScript downloadable AI handoff")
-    print("[PASS] one checksummed AI-readable text library contains all bounded handoffs")
+    print(
+        "[PASS] one checksummed AI-readable text library indexes and contains all bounded handoffs"
+    )
     print("[PASS] public confidentiality is explicit and non-public manifests fail closed")
     print("[PASS] exact Markdown and AI-handoff byte counts are published and fail closed")
     print("[PASS] detail routes expose copyable SHA-256 integrity metadata without changing verification")
