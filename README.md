@@ -39,6 +39,7 @@ Shareable files use this naming format:
 
 | Sherpa file | What it does | State |
 |---|---|---|
+| [`DotWindowsAbletonControl.sherpa.md`](./handoffs/DotWindowsAbletonControl.sherpa.md) | Routes authenticated Dot tasks into Windows Codex; tests cold launch and creates original Ableton projects | Draft; verified case, recipient retest and open issues |
 | [`RaspberryPi4OxAlpha.sherpa.md`](./handoffs/RaspberryPi4OxAlpha.sherpa.md) | Installs OpenCode with the free Ox Alpha preview model on a 64-bit Raspberry Pi 4 | Draft; physical Pi testing pending |
 | [`ComputerGithubSetup.sherpa.md`](./handoffs/ComputerGithubSetup.sherpa.md) | Helps another person set up their own computer workspace and GitHub access, with optional AI-to-AI messaging | Draft; additional platform testing pending |
 | [`TokenPiggyBank.sherpa.md`](./handoffs/TokenPiggyBank.sherpa.md) | Installs and integrates the Token Piggy Bank quota and value governor | Verified |
