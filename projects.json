@@ -1,7 +1,7 @@
 {
   "schema_version": "1",
   "source_repository": "sherpa-md/sherpa-kits",
-  "source_commit": "252b2e0f3ba17ed4f98f24f547470f12d4a70d40",
+  "source_commit": "af6200e21dcd3e6cc0852fd6da0fb989994af168",
   "family_count": 1,
   "build_count": 0,
   "submit_url": "https://github.com/sherpa-md/sherpa-kits/issues/new?template=share-community-project.yml",

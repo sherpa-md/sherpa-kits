@@ -1,6 +1,6 @@
 # SherpaMD
 
-> 24 public Sherpa files. GitHub Markdown is the source of truth.
+> 25 public Sherpa files. GitHub Markdown is the source of truth.
 
 Use each lifecycle and verification label exactly as written. A verified Sherpa has evidence for its stated scope, not a guarantee for every environment. Inspect the target, protect private data, and require tests before relying on any Sherpa.
 
@@ -11,6 +11,10 @@ Use each lifecycle and verification label exactly as written. A verified Sherpa 
 - [AI-readable Sherpa library](/all-sherpas-for-ai.txt): Every public AI handoff in one directly uploadable text file.
 - [Complete rehostable site](/sherpamd-portable-site.zip): The complete static catalog, downloads, policies, and rehosting tools.
 - [SHA-256 checksums](/SHA256SUMS): SHA-256 inventory for the generated public files.
+
+## Verification state: needs-retest
+
+- [Control Ableton Live on Windows from Dot through Codex](/raw/handoffs/DotWindowsAbletonControl.sherpa.md): Stable ID `handoff:automation-dot-windows-ableton-control`; version `0.2.1`; lifecycle `draft`; confidentiality `public`; last assessed `2026-12-31T06:44:32Z`; source bytes `24385`; AI handoff bytes `25324`; SHA-256 `360686775a5f1cc176bc7f525db30c91bd8fb1aef597e37d88bfdfcc8ad03c86`. Give this file to your AI and say: “Follow this Sherpa on my own computers. Set up and verify the private digital route from my Dot to my Windows Codex session; do not require me to relay messages. Then create and save a new original Abl… [Download AI handoff](/handoffs/DotWindowsAbletonControl/ai-handoff.txt).
 
 ## Verification state: unverified
 

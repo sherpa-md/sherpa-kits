@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
   "source_repository": "sherpa-md/sherpa-kits",
-  "source_commit": "252b2e0f3ba17ed4f98f24f547470f12d4a70d40",
-  "count": 24,
+  "source_commit": "af6200e21dcd3e6cc0852fd6da0fb989994af168",
+  "count": 25,
   "downloads": [
     {
       "id": "source-markdown",
@@ -334,6 +334,37 @@
       "source_bytes": 4863,
       "ai_handoff_sha256": "2490e0c1611b0983c8840f5c41cb52178b5d539757128a8a97cad1bff6921bb8",
       "ai_handoff_bytes": 5838
+    },
+    {
+      "key": "handoff:automation-dot-windows-ableton-control",
+      "id": "automation-dot-windows-ableton-control",
+      "kind": "handoff",
+      "title": "Control Ableton Live on Windows from Dot through Codex",
+      "summary": "Give this file to your AI and say: “Follow this Sherpa on my own computers. Set up and verify the private digital route from my Dot to my Windows Codex session; do not require me to relay messages. Then create and save a new original Abl…",
+      "domain": "automation",
+      "tags": [
+        "ableton",
+        "agent-to-agent",
+        "codex",
+        "dot",
+        "private-network",
+        "webhook",
+        "windows"
+      ],
+      "version": "0.2.1",
+      "status": "draft",
+      "confidentiality": "public",
+      "verification_state": "needs-retest",
+      "last_verified": "2026-12-31T06:44:32Z",
+      "source_path": "handoffs/DotWindowsAbletonControl.sherpa.md",
+      "source_url": "https://github.com/sherpa-md/sherpa-kits/blob/main/handoffs/DotWindowsAbletonControl.sherpa.md",
+      "raw_url": "/raw/handoffs/DotWindowsAbletonControl.sherpa.md",
+      "ai_handoff_url": "/handoffs/DotWindowsAbletonControl/ai-handoff.txt",
+      "route": "/handoffs/DotWindowsAbletonControl/",
+      "sha256": "360686775a5f1cc176bc7f525db30c91bd8fb1aef597e37d88bfdfcc8ad03c86",
+      "source_bytes": 24385,
+      "ai_handoff_sha256": "3ddf9aad2702827dc3de3602b8f04f57a377a5bfed21346b01dd25f4326d2de8",
+      "ai_handoff_bytes": 25324
     },
     {
       "key": "handoff:discord-bot-fleet-sillytavern",
