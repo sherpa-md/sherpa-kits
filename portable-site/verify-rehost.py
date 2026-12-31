@@ -345,7 +345,24 @@ def expected_ai_text_library(reader: SiteReader, items: list[dict]) -> bytes:
         "Choose one Sherpa by Stable ID for the requested outcome. Do not execute every handoff automatically.",
         "Preserve each lifecycle, confidentiality, and verification label exactly as written.",
         "",
+        "Index (one JSON object per line):",
     ]
+    for item in items:
+        lines.append(
+            json.dumps(
+                {
+                    "stable_id": item["key"],
+                    "title": item["title"],
+                    "kind": item["kind"],
+                    "lifecycle": item["status"],
+                    "verification_state": item["verification_state"],
+                    "version": item["version"],
+                },
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+        )
+    lines.extend(("End index", ""))
     for item in items:
         handoff = reader.read(item["ai_handoff_url"].lstrip("/")).decode("utf-8")
         lines.extend(
